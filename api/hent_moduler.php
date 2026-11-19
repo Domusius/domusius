@@ -10,24 +10,20 @@ header('Content-Type: application/json; charset=utf-8');
 try {
     require_once '../config/config.php';
     
-    // 1. Hent alle moduler
-    $stmt = $pdo->query("SELECT * FROM modules");
-    $moduler = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    // 2. Hent sidetitel (site_name) fra site_settings tabellen
-    $siteName = 'Solarius - Ærøvej -1'; // Standard fallback, hvis den ikke findes
-    try {
-        $stmtSite = $pdo->prepare("SELECT setting_value FROM site_settings WHERE setting_key = 'site_name' LIMIT 1");
-        $stmtSite->execute();
-        $siteRow = $stmtSite->fetch(PDO::FETCH_ASSOC);
-        if ($siteRow && !empty($siteRow['setting_value'])) {
-            $siteName = $siteRow['setting_value'];
-        }
-    } catch (\Exception $ex) {
-        // Ignorer evt. fejl hvis tabellen ikke findes endnu, og brug standardnavnet
+    // 1. Hent sidetitel dynamisk fra site_settings
+    $siteName = 'Solarius';
+    $stmtSite = $pdo->prepare("SELECT setting_value FROM site_settings WHERE setting_key = 'site_name' LIMIT 1");
+    $stmtSite->execute();
+    $siteRow = $stmtSite->fetch(PDO::FETCH_ASSOC);
+    if ($siteRow && !empty($siteRow['setting_value'])) {
+        $siteName = $siteRow['setting_value'];
     }
 
-    // 3. Send et samlet JSON-objekt med både sidetitel og moduler
+    // 2. Hent moduler direkte fra din module_settings tabel (sorteret efter display_order)
+    $stmtMods = $pdo->query("SELECT * FROM module_settings ORDER BY display_order ASC, id ASC");
+    $moduler = $stmtMods->fetchAll(PDO::FETCH_ASSOC);
+
+    // 3. Returner det samlede JSON-svar til appen og websitet
     echo json_encode([
         "site_title" => $siteName,
         "moduler" => $moduler
