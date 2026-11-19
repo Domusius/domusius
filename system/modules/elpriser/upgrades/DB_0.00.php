@@ -58,14 +58,14 @@ try {
 
     $pdo->exec($sqlHistory);
 
-    // 3. Standardindstillinger (nøglerne har modulets præfiks: elpriser_)
+    // 3. Standardindstillinger
     $settings = [
-        'elpriser_region' => 'DK1',
-        'elpriser_auto_fetch' => '0',
-        'elpriser_fetch_method' => 'energinet',
-        'elpriser_sheets_url' => '',
-        'elpriser_vat_percent' => '25',
-        'elpriser_start_date' => ''
+        'el_region' => 'DK1',
+        'el_auto_fetch' => '0',
+        'el_fetch_method' => 'Energinet',
+        'el_sheets_url' => '',
+        'el_vat_percent' => '25',
+        'el_start_date' => ''
     ];
 
     foreach ($settings as $key => $val) {

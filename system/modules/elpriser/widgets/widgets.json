@@ -1,12 +1,12 @@
 {
     "widgets": [
         {
-            "name": "El-pris i dag",
+            "name": "Elpriser GNS. i dag ",
             "file": "dashboard_view.php",
             "size": "medium"
         },
         {
-            "name": "El-pris, gennemsnit for 7 dage",
+            "name": "elpriser GNS i denne uge ",
             "file": "avg_price_week.php",
             "size": "medium"
         }

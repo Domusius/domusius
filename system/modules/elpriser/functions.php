@@ -1,16 +1,26 @@
 <?php
-// system/modules/elpriser/functions.php
-// Fælles funktioner for El-priser. Alle navne starter med elpriser_, så de ikke støder ind i andre moduler.
+// system/modules/Elpriser/functions.php
+// Fælles funktioner for El-priser: indstillinger, regnemåden, hentning fra internettet og datoer.
+// Alle navne starter med elpriser_, så de ikke støder ind i andre moduler.
 
 /**
- * Læser en indstilling (gemt som elpriser_<navn> i site_settings).
+ * Læser en indstilling (gemt som el_<navn> i site_settings).
  */
 function elpriser_setting(PDO $pdo, string $key, string $default = ''): string
 {
+    $keys = ['el_' . $key];
+    if ($key === 'auto_fetch') {
+        $keys[] = 'elpriser_auto_fetch'; // det ældre navn
+    }
     $stmt = $pdo->prepare("SELECT setting_value FROM site_settings WHERE setting_key = ? LIMIT 1");
-    $stmt->execute(['elpriser_' . $key]);
-    $val = $stmt->fetchColumn();
-    return ($val === false || $val === null || $val === '') ? $default : (string)$val;
+    foreach ($keys as $k) {
+        $stmt->execute([$k]);
+        $val = $stmt->fetchColumn();
+        if ($val !== false && $val !== null && $val !== '') {
+            return (string)$val;
+        }
+    }
+    return $default;
 }
 
 /**
@@ -19,7 +29,7 @@ function elpriser_setting(PDO $pdo, string $key, string $default = ''): string
 function elpriser_save_setting(PDO $pdo, string $key, string $value): void
 {
     $stmt = $pdo->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES (:k, :v) ON DUPLICATE KEY UPDATE setting_value = :v");
-    $stmt->execute([':k' => 'elpriser_' . $key, ':v' => $value]);
+    $stmt->execute([':k' => 'el_' . $key, ':v' => $value]);
 }
 
 /**
@@ -39,24 +49,34 @@ function elpriser_valid_https_url(string $url): bool
 }
 
 /**
- * De kilder, der findes i mappen engines/ (filnavne, der starter med _, er skabeloner og tæller ikke).
- * Giver [id => visningsnavn].
+ * Startdatoen for hentning: den, der er valgt under indstillinger, ellers 30 dage tilbage.
  */
-function elpriser_engines(): array
+function elpriser_start_date(PDO $pdo): string
 {
-    $labels = [
-        'energinet'     => 'Energi Data Service (Energinet)',
-        'google_sheets' => 'Google Sheets (CSV)',
-    ];
-    $out = [];
-    foreach ((array)glob(__DIR__ . '/engines/*.php') as $file) {
-        $id = basename($file, '.php');
-        if (preg_match('/^[a-z][a-z0-9_]*$/', $id)) {
-            $out[$id] = $labels[$id] ?? $id;
+    $s = elpriser_setting($pdo, 'start_date', '');
+    return elpriser_valid_date($s) ? $s : date('Y-m-d', strtotime('-30 days'));
+}
+
+/**
+ * De dage fra startdatoen til i dag, der mangler en pris (højst $limit).
+ */
+function elpriser_missing_dates(PDO $pdo, string $region, int $limit): array
+{
+    $limit = max(1, min(1000, $limit));
+    $stmt = $pdo->prepare("SELECT dato FROM electricity_prices WHERE region = ? AND spot_price_raw > 0");
+    $stmt->execute([$region]);
+    $existing = array_flip($stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    $missing = [];
+    $check = elpriser_start_date($pdo);
+    $today = date('Y-m-d');
+    while ($check <= $today && count($missing) < $limit) {
+        if (!isset($existing[$check])) {
+            $missing[] = $check;
         }
+        $check = date('Y-m-d', strtotime($check . ' +1 day'));
     }
-    ksort($out);
-    return $out;
+    return $missing;
 }
 
 /**
@@ -99,7 +119,16 @@ function elpriser_save_day(PDO $pdo, string $date, string $region, float $spotAv
 {
     $rate = elpriser_rate_for($pdo, $date);
     $vat  = elpriser_vat($pdo);
+    elpriser_save_day_totals($pdo, $date, $region,
+        elpriser_total($spotAvg, $rate, $vat), elpriser_total($spotMax, $rate, $vat), elpriser_total($spotMin, $rate, $vat), $spotAvg);
+}
 
+/**
+ * Gemmer en dag, hvor kilden allerede giver de samlede priser (fx et ark, der har regnet afgifter på).
+ */
+function elpriser_save_day_totals(PDO $pdo, string $date, string $region, float $gns, float $max, float $min, float $spot): void
+{
+    $rate = elpriser_rate_for($pdo, $date);
     $stmt = $pdo->prepare("
         INSERT INTO electricity_prices (dato, region, price_gns, price_max, price_min, spot_price_raw, nettarif, afgift, abonnement_kwh)
         VALUES (:d, :r, :g, :x, :n, :s, :t, :a, :b)
@@ -109,15 +138,9 @@ function elpriser_save_day(PDO $pdo, string $date, string $region, float $spotAv
             afgift = VALUES(afgift), abonnement_kwh = VALUES(abonnement_kwh)
     ");
     $stmt->execute([
-        ':d' => $date,
-        ':r' => $region,
-        ':g' => elpriser_total($spotAvg, $rate, $vat),
-        ':x' => elpriser_total($spotMax, $rate, $vat),
-        ':n' => elpriser_total($spotMin, $rate, $vat),
-        ':s' => $spotAvg,
-        ':t' => $rate['transport_samlet'],
-        ':a' => $rate['elafgift'],
-        ':b' => $rate['abonnement_kwh'],
+        ':d' => $date, ':r' => $region,
+        ':g' => $gns, ':x' => $max, ':n' => $min, ':s' => $spot,
+        ':t' => $rate['transport_samlet'], ':a' => $rate['elafgift'], ':b' => $rate['abonnement_kwh'],
     ]);
 }
 
@@ -186,7 +209,27 @@ function elpriser_http_get(string $url, int $timeout = 20): array
 }
 
 /**
- * Tester, om serveren kan hente fra Energi Data Service, og siger hvorfor ikke, hvis den ikke kan.
+ * Som elpriser_http_get, men gemmer svaret i et par minutter, så et ark ikke hentes igen for hver dag.
+ */
+function elpriser_cached_get(string $url, int $ttl = 120, ?callable $fetcher = null): array
+{
+    $fetch = $fetcher ?? 'elpriser_http_get';
+    $file  = sys_get_temp_dir() . '/elpriser_' . md5($url) . '.cache';
+    if (is_file($file) && (time() - filemtime($file)) < $ttl) {
+        $body = file_get_contents($file);
+        if ($body !== false) {
+            return [true, $body];
+        }
+    }
+    [$ok, $body] = $fetch($url);
+    if ($ok) {
+        @file_put_contents($file, $body);
+    }
+    return [$ok, $body];
+}
+
+/**
+ * Tester, om serveren kan hente fra internettet, og siger hvorfor ikke, hvis den ikke kan.
  * Giver ['rows' => [[navn, værdi, ok], ...], 'hint' => tekst].
  */
 function elpriser_connection_report(string $testUrl = 'https://api.energidataservice.dk/dataset/DayAheadPrices?limit=1'): array
@@ -206,8 +249,7 @@ function elpriser_connection_report(string $testUrl = 'https://api.energidataser
     $started = microtime(true);
     [$ok, $body] = elpriser_http_get($testUrl, 15);
     $ms = (int)round((microtime(true) - $started) * 1000);
-    $looksRight = $ok && strpos((string)$body, '"records"') !== false;
-    if ($ok && !$looksRight) {
+    if ($ok && strpos((string)$body, '"records"') === false) {
         $ok = false;
         $body = 'Svaret lignede ikke data fra Energi Data Service.';
     }
@@ -231,66 +273,4 @@ function elpriser_connection_report(string $testUrl = 'https://api.energidataser
         }
     }
     return ['rows' => $rows, 'hint' => $hint];
-}
-
-/**
- * Kører en kilde for en periode. Kilden skal være en af dem, der findes i engines/.
- * Giver ['ok' => bool, 'days' => antal gemte dage, 'message' => tekst].
- */
-function elpriser_run_engine(PDO $pdo, string $id, string $from, string $to, ?callable $fetcher = null): array
-{
-    $engines = elpriser_engines();
-    if (!isset($engines[$id])) {
-        return ['ok' => false, 'days' => 0, 'message' => 'Ukendt kilde.'];
-    }
-    require_once __DIR__ . '/engines/' . $id . '.php';
-    $fn = 'elpriser_engine_' . $id;
-    if (!function_exists($fn)) {
-        return ['ok' => false, 'days' => 0, 'message' => 'Kilden er ikke færdig (mangler funktionen ' . $fn . ').'];
-    }
-    return $fn($pdo, $from, $to, $fetcher);
-}
-
-/**
- * Henter en bestemt periode med den valgte kilde (højst 400 dage ad gangen).
- */
-function elpriser_sync_range(PDO $pdo, string $from, string $to, ?callable $fetcher = null): array
-{
-    if (!elpriser_valid_date($from) || !elpriser_valid_date($to) || $from > $to) {
-        return ['ok' => false, 'days' => 0, 'message' => 'Ugyldig periode.'];
-    }
-    if ((strtotime($to) - strtotime($from)) / 86400 > 400) {
-        return ['ok' => false, 'days' => 0, 'message' => 'Vælg højst 400 dage ad gangen.'];
-    }
-    $method = elpriser_setting($pdo, 'fetch_method', 'energinet');
-    return elpriser_run_engine($pdo, $method, $from, $to, $fetcher);
-}
-
-/**
- * Henter de dage, der mangler: fra dagen efter den nyeste gemte dag (eller startdatoen/30 dage tilbage
- * første gang) og højst $maxDays dage frem.
- */
-function elpriser_sync_missing(PDO $pdo, int $maxDays = 30, ?callable $fetcher = null): array
-{
-    $region = strtoupper(elpriser_setting($pdo, 'region', 'DK1'));
-    $stmt = $pdo->prepare("SELECT MAX(dato) FROM electricity_prices WHERE region = ?");
-    $stmt->execute([$region]);
-    $last = $stmt->fetchColumn();
-
-    if ($last) {
-        $from = date('Y-m-d', strtotime($last . ' +1 day'));
-    } else {
-        $start = elpriser_setting($pdo, 'start_date', '');
-        $from  = elpriser_valid_date($start) ? $start : date('Y-m-d', strtotime('-30 days'));
-    }
-
-    $to  = date('Y-m-d', strtotime('+1 day'));
-    $cap = date('Y-m-d', strtotime($from . ' +' . max(1, $maxDays - 1) . ' days'));
-    if ($cap < $to) {
-        $to = $cap;
-    }
-    if ($from > $to) {
-        return ['ok' => true, 'days' => 0, 'message' => 'Alt er allerede hentet.'];
-    }
-    return elpriser_sync_range($pdo, $from, $to, $fetcher);
 }

@@ -1,7 +1,7 @@
 {
-    "key": "elpriser",
+    "key": "Elpriser",
     "name": "El-priser",
-    "description": "Henter daglige elpriser (gennemsnit, højeste og laveste) fra Energi Data Service eller et Google-ark og regner dem om til en samlet pris med afgifter og moms.",
+    "description": "Henter daglige gennemsnitspriser (Gns, Max, Min) fra Energi Data Service eller et Google-ark.",
     "version": "0.00",
     "db": true,
     "menu_title": "El-priser",

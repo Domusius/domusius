@@ -1,30 +1,26 @@
 <?php
 /**
- * system/modules/elpriser/widgets/dashboard_view.php
- * Dagens pris (eller den nyeste, hvis i dag ikke findes endnu).
- * Kolonner: price_gns, price_max, price_min, dato
+ * system/modules/Elpriser/widgets/dashboard_view.php
+ * Tilpasset kolonnenavne: price_gns, price_max, price_min, dato
  */
-require_once __DIR__ . '/../functions.php';
+
+$today = date('Y-m-d');
 
 try {
-    $region = strtoupper(elpriser_setting($pdo, 'region', 'DK1'));
+    // Vi henter den seneste række baseret på dato
+    $price_stmt = $pdo->prepare("SELECT price_gns, price_max, price_min FROM electricity_prices WHERE dato = ? LIMIT 1");
+    $price_stmt->execute([$today]);
+    $prices = $price_stmt->fetch();
 
-    $price_stmt = $pdo->prepare("SELECT dato, price_gns, price_max, price_min FROM electricity_prices WHERE region = ? AND dato = ? LIMIT 1");
-    $price_stmt->execute([$region, date('Y-m-d')]);
-    $prices = $price_stmt->fetch(PDO::FETCH_ASSOC);
-
-    // Hvis i dag ikke findes endnu, tager vi den nyeste
+    // Hvis i dag ikke findes endnu, henter vi bare den nyeste overhovedet
     if (!$prices) {
-        $price_stmt = $pdo->prepare("SELECT dato, price_gns, price_max, price_min FROM electricity_prices WHERE region = ? ORDER BY dato DESC LIMIT 1");
-        $price_stmt->execute([$region]);
-        $prices = $price_stmt->fetch(PDO::FETCH_ASSOC);
+        $prices = $pdo->query("SELECT price_gns, price_max, price_min FROM electricity_prices ORDER BY dato DESC LIMIT 1")->fetch();
     }
 
     $gns = number_format($prices['price_gns'] ?? 0, 2, ',', '.');
     $max = number_format($prices['price_max'] ?? 0, 2, ',', '.');
     $min = number_format($prices['price_min'] ?? 0, 2, ',', '.');
-    $isToday = isset($prices['dato']) && $prices['dato'] === date('Y-m-d');
-    $label = !$prices ? 'Ingen priser endnu' : ($isToday ? 'Gennemsnit i dag' : 'Gennemsnit ' . date('d-m', strtotime($prices['dato'])));
+
 } catch (PDOException $e) {
     echo "<p style='color: #94a3b8; font-size: 0.8em;'>Fejl i elpris-data.</p>";
     return;
@@ -33,7 +29,7 @@ try {
 
 <div style="display: flex; flex-direction: column; gap: 10px;">
     <div style="text-align: center; padding: 10px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
-        <div style="font-size: 0.7em; color: #64748b; font-weight: 800; text-transform: uppercase;"><?= htmlspecialchars($label) ?></div>
+        <div style="font-size: 0.7em; color: #64748b; font-weight: 800; text-transform: uppercase;">Gennemsnit i dag</div>
         <div style="font-size: 1.5em; font-weight: 900; color: #3b82f6;"><?= $gns ?> <span style="font-size: 0.5em;">kr/kWh</span></div>
     </div>
 
