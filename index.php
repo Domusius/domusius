@@ -17,6 +17,7 @@ require __DIR__ . '/config/config.php';
 require __DIR__ . '/config/init.php';
 require_once __DIR__ . '/inc/module_loader.php'; 
 require_once __DIR__ . '/inc/favicon.php';
+require_once __DIR__ . '/inc/permissions.php';
 
 $error = '';
 
@@ -74,6 +75,10 @@ do_action('page_load');
 /* --- 6. Menu & Routing (Dit originale design) --- */
 $stmtMenu = $pdo->query("SELECT m.module_key, s.menu_title FROM modules m JOIN module_settings s ON m.module_key = s.module_key WHERE m.is_active = 1 AND s.menu_title IS NOT NULL ORDER BY s.display_order ASC");
 $mainMenus = $stmtMenu->fetchAll(PDO::FETCH_ASSOC);
+// Kun moduler, brugeren må se (rettigheder: se inc/permissions.php). Moduler uden rettigheder er åbne for alle.
+$mainMenus = array_values(array_filter($mainMenus, function ($m) use ($pdo, $user) {
+    return module_visible_to($pdo, $user, $m['module_key']);
+}));
 
 $side = $_GET['side'] ?? 'dashboard';
 $allowed_sides = ['dashboard', 'profil', 'admin'];
