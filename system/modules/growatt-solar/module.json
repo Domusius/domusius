@@ -1,0 +1,9 @@
+{
+    "key": "growatt-solar",
+    "name": "Growatt - Solceller",
+    "description": "Håndtering af data fra Growatt via CSV eller API.",
+    "version": "0.00",
+    "db": true,
+    "menu_title": "Growatt Solar",
+    "admin_menu_title": "Growatt Opsætning"
+}

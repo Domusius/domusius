@@ -12,6 +12,10 @@ try {
                          AND show_on_dashboard = 1 
                          ORDER BY dashboard_order ASC, id ASC");
     $active_widgets = $stmt->fetchAll();
+    // Kun moduler, brugeren må se
+    $active_widgets = array_values(array_filter($active_widgets, function ($mod) use ($pdo, $user) {
+        return module_visible_to($pdo, $user, $mod['module_key']);
+    }));
 } catch (PDOException $e) {
     $active_widgets = [];
 }

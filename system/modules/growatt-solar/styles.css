@@ -1,0 +1,165 @@
+/* Growatt Modul - Stylesheet */
+
+.el-module { padding: 10px; }
+
+.el-navigation {
+    display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between;
+    align-items: center; background: #fff; padding: 15px;
+    border-radius: 8px; margin-bottom: 20px; border: 1px solid #eee;
+}
+
+.nav-combined { display: flex; align-items: center; gap: 40px; }
+.nav-unit { display: flex; flex-direction: column; gap: 4px; }
+.nav-label { font-size: 0.75rem; font-weight: bold; color: #999; }
+.nav-controls { display: flex; align-items: center; gap: 10px; background: #f9f9f9; padding: 5px 10px; border-radius: 5px; }
+.nav-btn { color: #555; text-decoration: none; padding: 2px 8px; border: 1px solid #ddd; border-radius: 4px; background: #fff; transition: all 0.2s; }
+.nav-btn:hover { background: #007bff; color: white; border-color: #007bff; }
+.nav-btn.disabled { opacity: 0.2; pointer-events: none; }
+.nav-display { font-weight: 600; min-width: 100px; text-align: center; display: inline-block; }
+
+.view-switcher { display: flex; background: #f0f0f0; padding: 4px; border-radius: 20px; }
+.view-btn { border: none; background: none; padding: 6px 18px; border-radius: 15px; cursor: pointer; font-size: 0.85rem; color: #666; text-decoration: none; transition: all 0.2s; }
+.view-btn.active { background: #007bff; color: white; box-shadow: 0 2px 4px rgba(0,123,255,0.3); }
+
+.el-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
+.el-card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; border: 1px solid #eee; }
+.el-card.highlight { border: 1px solid #f39c12; background: #fffdf5; }
+.el-label { display: block; font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.el-value { font-size: 1.6rem; font-weight: bold; color: #222; }
+
+/* --- GRAF SEKTION --- */
+.el-chart-box { background: #fff; padding: 25px; border-radius: 12px; border: 1px solid #eee; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+.el-bar-container { 
+    height: 250px; 
+    display: flex; 
+    align-items: flex-end; 
+    gap: 4px; 
+    padding-bottom: 30px; 
+    border-bottom: 1px solid #eee; 
+    position: relative; 
+}
+
+/* Wrapperen omkring hver søjle */
+.el-bar-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    position: relative;
+    min-width: 5px;
+}
+
+/* SELVE SØJLEN - HER VAR FEJLEN */
+.el-bar {
+    background: #f39c12; /* Growatt Orange */
+    width: 100%;
+    border-radius: 3px 3px 0 0;
+    transition: all 0.3s ease;
+    min-height: 2px; /* Så man altid kan se en lille streg */
+}
+
+.el-bar:hover {
+    background: #e67e22; /* Lidt mørkere orange ved hover */
+}
+
+/* Dato-teksten under søjlen */
+.bar-date-label {
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    color: #888;
+    white-space: nowrap;
+}
+
+.no-data-msg { width: 100%; text-align: center; color: #999; font-style: italic; }
+.el-chart-footer { margin-top: 35px; font-size: 0.85rem; color: #777; text-align: center; }
+
+/* Status online farve */
+.status-online { color: #27ae60; font-weight: bold; }
+/* --- ADMIN & INDSTILLINGER SEKTION --- */
+.admin-card {
+    background: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.method-box {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px dashed #ddd;
+    margin-bottom: 15px;
+}
+
+/* --- GUIDE MODAL (POP-UP) --- */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 2000; /* Højere end alt andet */
+    left: 0; top: 0; width: 100%; height: 100%; 
+    background: rgba(0,0,0,0.6); 
+    backdrop-filter: blur(3px);
+}
+
+.modal-content {
+    background: white;
+    margin: 5% auto;
+    padding: 30px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 850px;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.close {
+    position: absolute;
+    right: 20px;
+    top: 15px;
+    font-size: 24px;
+    color: #999;
+    cursor: pointer;
+}
+
+.close:hover { color: #333; }
+
+/* Guide Tabel i Pop-up */
+.guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 0.9rem;
+}
+
+.guide-table th, .guide-table td {
+    border: 1px solid #eee;
+    padding: 12px;
+    text-align: left;
+}
+
+.guide-table th {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.col-highlight {
+    background: #fffdf5;
+    font-weight: bold;
+    color: #f39c12; /* Matcher Growatt Orange */
+    border: 1px solid #f39c12 !important;
+}
+
+.guide-footer-info {
+    margin-top: 15px;
+    padding: 12px;
+    background: #e1f5fe;
+    color: #01579b;
+    border-radius: 6px;
+    font-size: 0.85rem;
+}

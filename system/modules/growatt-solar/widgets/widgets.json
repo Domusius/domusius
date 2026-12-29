@@ -1,0 +1,30 @@
+{
+    "widgets": [
+        {
+            "name": "prodution",
+            "file": "dashboard_view.php",
+            "size": "medium"
+        },
+        {
+            "name": "5-års Produktionsgraf",
+            "file": "graph_5year.php",
+            "size": "large"
+        },
+        {
+            "name": "5-års cirkeldiagram",
+            "file": "pie_utility_5year.php",
+            "size": "large"
+        }
+		,
+        {
+            "name": "1-års cirkeldiagram prodution",
+            "file": "pie_utility_current_year.php",
+            "size": "large"
+        },
+        {
+            "name": "1-års cirkeldiagram forbrug",
+            "file": "pie_consumption_current_year.php",
+            "size": "large"
+        }
+    ]
+}

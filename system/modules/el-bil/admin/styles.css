@@ -1,0 +1,36 @@
+/**
+ * system/modules/el-bil/styles.css
+ */
+
+.el-admin-container { max-width: 1100px; margin: 20px auto; font-family: 'Segoe UI', sans-serif; color: #334155; }
+.el-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.el-card { background: #fff; padding: 25px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px; }
+.el-card h4 { margin-top: 0; display: flex; align-items: center; gap: 10px; color: #1e293b; }
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-size: 0.85em; font-weight: 600; margin-bottom: 5px; }
+.form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+.btn { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+.btn-primary { background: #007bff; color: white; }
+.btn-dark { background: #1e293b; color: white; }
+.btn:hover { opacity: 0.9; }
+.alert { padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; }
+.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+table th { text-align: left; background: #f8fafc; padding: 12px; border-bottom: 2px solid #edf2f7; color: #64748b; }
+table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+
+/* Styling til oprydningsknappen */
+.btn-cleanup { 
+    background: none; 
+    border: none; 
+    color: #94a3b8; 
+    font-size: 11px; 
+    cursor: pointer; 
+    padding: 5px; 
+    text-decoration: underline; 
+    width: 100%; 
+    text-align: center; 
+    margin-top: 10px;
+}
+.btn-cleanup:hover { color: #64748b; }

@@ -1,0 +1,14 @@
+{
+    "widgets": [
+        {
+            "name": "Elbil Status Oversigt",
+            "file": "widget_status.php",
+            "size": "medium"
+        },
+        {
+            "name": "Elbil Økonomi & ROI Graf",
+            "file": "widget_roi_graph.php",
+            "size": "large"
+        }
+    ]
+}

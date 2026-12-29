@@ -1,0 +1,10 @@
+{
+    "key": "el-bil",
+    "name": "Elbil & Transport",
+    "description": "Styring af elbiler og beregning af ROI besparelse på transport (benzin vs. el).",
+    "version": "0.00",
+    "db": true,
+    "menu_title": "Elbil",
+    "admin_menu_title": "Elbil Opsætning",
+    "requires": ["Elpriser"]
+}

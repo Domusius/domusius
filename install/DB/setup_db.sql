@@ -104,9 +104,45 @@ CREATE TABLE IF NOT EXISTS db_migrations_log (
 -- CORE DATA
 -- =====================================================
 INSERT INTO modules (module_key, name, description, module_icon, version, is_installed, is_active) VALUES
-('core', 'Kerne-system', 'Grundlæggende systemfunktioner', 'fas fa-cog', '0.00', 1, 1),
+('core', 'Kerne-system', 'Grundlæggende systemfunktioner', 'fas fa-cog', '0.01', 1, 1),
 ('users', 'Brugerstyring', 'Admin og brugerhåndtering', 'fas fa-users', '0.00', 1, 1),
 ('system', 'System', 'Database og moduler', 'fas fa-tools', '0.00', 1, 1)
 ON DUPLICATE KEY UPDATE module_key = module_key;
+
+-- Grupper og rettigheder (se inc/permissions.php)
+CREATE TABLE IF NOT EXISTS `user_groups` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(60) NOT NULL,
+  `description` VARCHAR(255) DEFAULT NULL,
+  `is_system` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_group_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `user_group_members` (
+  `group_id` INT NOT NULL,
+  `user_id` INT NOT NULL,
+  PRIMARY KEY (`group_id`, `user_id`),
+  CONSTRAINT `fk_ugm_group` FOREIGN KEY (`group_id`) REFERENCES `user_groups` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ugm_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `module_permissions` (
+  `module_key` VARCHAR(50) NOT NULL,
+  `perm_key` VARCHAR(40) NOT NULL,
+  `label` VARCHAR(120) NOT NULL,
+  PRIMARY KEY (`module_key`, `perm_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `group_permissions` (
+  `group_id` INT NOT NULL,
+  `module_key` VARCHAR(50) NOT NULL,
+  `perm_key` VARCHAR(40) NOT NULL,
+  PRIMARY KEY (`group_id`, `module_key`, `perm_key`),
+  CONSTRAINT `fk_gp_group` FOREIGN KEY (`group_id`) REFERENCES `user_groups` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO `user_groups` (`name`, `description`, `is_system`) VALUES
+('Alle brugere', 'Alle godkendte brugere er automatisk med i denne gruppe.', 1);
 
 SET FOREIGN_KEY_CHECKS=1;
